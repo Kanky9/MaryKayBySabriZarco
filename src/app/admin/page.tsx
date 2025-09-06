@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import type { Product } from "@/lib/types";
-import { db } from "@/lib/firebase";
+import { db, storage } from "@/lib/firebase";
 import {
   collection,
   getDocs,
@@ -15,6 +15,8 @@ import {
   query,
   orderBy,
 } from "firebase/firestore";
+import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
+import { v4 as uuidv4 } from 'uuid';
 
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -47,7 +49,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ProductForm } from "@/components/product-form";
+import { ProductForm, type ProductFormValues } from "@/components/product-form";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,6 +63,7 @@ export default function AdminDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [dialogState, setDialogState] = useState<DialogState>({ isOpen: false, product: null });
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -107,16 +110,33 @@ export default function AdminDashboard() {
     setDialogState({ isOpen: false, product: null });
   };
 
-  const handleFormSubmit = async (values: Omit<Product, 'id'>) => {
+  const handleFormSubmit = async (values: ProductFormValues) => {
+    setIsSubmitting(true);
     try {
+      let imageUrl = dialogState.product?.image || '';
+
+      if (values.image instanceof File) {
+        const imageRef = ref(storage, `products/${uuidv4()}-${values.image.name}`);
+        const snapshot = await uploadBytes(imageRef, values.image);
+        imageUrl = await getDownloadURL(snapshot.ref);
+      }
+      
+      const productData = {
+        name: values.name,
+        price: values.price,
+        description: values.description,
+        active: values.active,
+        image: imageUrl,
+      };
+
       if (dialogState.product) {
         const productRef = doc(db, "products", dialogState.product.id);
-        await updateDoc(productRef, values);
-        setProducts(products.map(p => p.id === dialogState.product!.id ? { ...p, ...values } : p));
+        await updateDoc(productRef, productData);
+        setProducts(products.map(p => p.id === dialogState.product!.id ? { ...p, ...productData } : p));
         toast({ title: "Producto actualizado", description: "El producto ha sido actualizado exitosamente." });
       } else {
-        const docRef = await addDoc(collection(db, "products"), values);
-        const newProduct = { ...values, id: docRef.id };
+        const docRef = await addDoc(collection(db, "products"), productData);
+        const newProduct = { ...productData, id: docRef.id };
         setProducts([newProduct, ...products].sort((a,b) => a.name.localeCompare(b.name)));
         toast({ title: "Producto agregado", description: "El nuevo producto ha sido agregado exitosamente." });
       }
@@ -124,6 +144,8 @@ export default function AdminDashboard() {
     } catch (error) {
        console.error("Error saving product: ", error);
        toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el producto." });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -282,6 +304,7 @@ export default function AdminDashboard() {
             product={dialogState.product}
             onSubmit={handleFormSubmit}
             onCancel={closeDialog}
+            isSubmitting={isSubmitting}
           />
         </DialogContent>
       </Dialog>

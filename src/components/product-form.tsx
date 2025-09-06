@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import type { Product } from "@/lib/types";
-
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -17,23 +16,34 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import Image from "next/image";
 
 const formSchema = z.object({
   name: z.string().min(2, { message: "El nombre debe tener al menos 2 caracteres." }),
   price: z.coerce.number().positive({ message: "El precio debe ser un número positivo." }),
   description: z.string().min(10, { message: "La descripción debe tener al menos 10 caracteres." }),
-  image: z.string().url({ message: "Por favor, ingrese una URL de imagen válida." }),
+  image: z.any().refine(
+    (value) => {
+      if (typeof value === 'string') return value.length > 0;
+      if (value instanceof File) return true;
+      return false;
+    },
+    { message: "Se requiere una imagen." }
+  ),
   active: z.boolean(),
 });
 
+export type ProductFormValues = z.infer<typeof formSchema>;
+
 interface ProductFormProps {
   product?: Product | null;
-  onSubmit: (values: z.infer<typeof formSchema>) => void;
+  onSubmit: (values: ProductFormValues) => void;
   onCancel: () => void;
+  isSubmitting: boolean;
 }
 
-export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
-  const form = useForm<z.infer<typeof formSchema>>({
+export function ProductForm({ product, onSubmit, onCancel, isSubmitting }: ProductFormProps) {
+  const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: product?.name || "",
@@ -43,6 +53,8 @@ export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
       active: product?.active ?? true,
     },
   });
+  
+  const currentImage = form.watch('image');
 
   return (
     <Form {...form}>
@@ -54,7 +66,7 @@ export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
             <FormItem>
               <FormLabel>Nombre del Producto</FormLabel>
               <FormControl>
-                <Input placeholder="Base Líquida TimeWise 3D" {...field} />
+                <Input placeholder="Base Líquida TimeWise 3D" {...field} disabled={isSubmitting} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -67,7 +79,7 @@ export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
             <FormItem>
               <FormLabel>Precio</FormLabel>
               <FormControl>
-                <Input type="number" placeholder="25.00" {...field} />
+                <Input type="number" placeholder="25.00" {...field} disabled={isSubmitting} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -80,7 +92,7 @@ export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
             <FormItem>
               <FormLabel>Descripción</FormLabel>
               <FormControl>
-                <Textarea placeholder="Describe el producto..." {...field} />
+                <Textarea placeholder="Describe el producto..." {...field} disabled={isSubmitting}/>
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -89,11 +101,27 @@ export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
         <FormField
           control={form.control}
           name="image"
-          render={({ field }) => (
+          render={({ field: { onChange, value, ...rest } }) => (
             <FormItem>
-              <FormLabel>URL de la Imagen</FormLabel>
+              <FormLabel>Imagen</FormLabel>
+              {currentImage && typeof currentImage === 'string' && (
+                <div className="mb-4">
+                  <Image src={currentImage} alt="Imagen actual" width={100} height={100} className="rounded-md object-cover" />
+                </div>
+              )}
               <FormControl>
-                <Input placeholder="https://example.com/image.jpg" {...field} />
+                <Input 
+                  type="file" 
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      onChange(file);
+                    }
+                  }}
+                  {...rest}
+                  disabled={isSubmitting}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -111,16 +139,19 @@ export function ProductForm({ product, onSubmit, onCancel }: ProductFormProps) {
                 <Switch
                   checked={field.value}
                   onCheckedChange={field.onChange}
+                  disabled={isSubmitting}
                 />
               </FormControl>
             </FormItem>
           )}
         />
         <div className="flex justify-end gap-2 pt-4">
-          <Button type="button" variant="outline" onClick={onCancel}>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
             Cancelar
           </Button>
-          <Button type="submit">Guardar Producto</Button>
+          <Button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? 'Guardando...' : 'Guardar Producto'}
+          </Button>
         </div>
       </form>
     </Form>
