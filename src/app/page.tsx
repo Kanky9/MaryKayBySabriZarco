@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import type { Product } from '@/lib/types';
 import { db } from "@/lib/firebase";
-import { collection, getDocs, query, where, orderBy } from "firebase/firestore";
+import { collection, getDocs, query, where } from "firebase/firestore";
 import ProductCard from '@/components/product-card';
 import ProductModal from '@/components/product-modal';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -20,9 +20,10 @@ export default function Home() {
       setIsLoading(true);
       try {
         const productsCollection = collection(db, "products");
-        const q = query(productsCollection, where("active", "==", true), orderBy("name", "asc"));
+        const q = query(productsCollection, where("active", "==", true));
         const productSnapshot = await getDocs(q);
         const productList = productSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Product));
+        productList.sort((a, b) => a.name.localeCompare(b.name));
         setProducts(productList);
       } catch (error) {
         console.error("Error fetching products:", error);
