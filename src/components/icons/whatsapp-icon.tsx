@@ -7,7 +7,7 @@ export function WhatsappIcon(props: SVGProps<SVGSVGElement>) {
       width="24"
       height="24"
       viewBox="0 0 24 24"
-      fill="#25D366"
+      fill="currentColor"
       {...props}
     >
       <path
