@@ -7,7 +7,7 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Instagram, Mail, LogOut } from "lucide-react";
+import { Menu, Instagram, Mail, LogOut, User } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import * as React from "react";
 
@@ -53,19 +53,27 @@ const NavLinks = ({ onLinkClick }: { onLinkClick?: () => void }) => {
 };
 
 
-const SocialLinks = () => (
-    <div className="flex items-center gap-4">
-        <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp" className="text-muted-foreground hover:text-foreground transition-colors">
-            <WhatsappIcon className="h-5 w-5" />
-        </a>
-        <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Visitar Instagram" className="text-muted-foreground hover:text-foreground transition-colors">
-            <Instagram className="h-5 w-5" />
-        </a>
-        <a href={`mailto:${mailAddress}`} aria-label="Enviar un correo" className="text-muted-foreground hover:text-foreground transition-colors">
-            <Mail className="h-5 w-5" />
-        </a>
-    </div>
-)
+const SocialLinks = () => {
+    const { user } = useAuth();
+    return (
+        <div className="flex items-center gap-4">
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp" className="text-muted-foreground hover:text-foreground transition-colors">
+                <WhatsappIcon className="h-5 w-5" />
+            </a>
+            <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Visitar Instagram" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Instagram className="h-5 w-5" />
+            </a>
+            <a href={`mailto:${mailAddress}`} aria-label="Enviar un correo" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Mail className="h-5 w-5" />
+            </a>
+            {user && (
+                <Link href="/profile" className="text-muted-foreground hover:text-foreground transition-colors">
+                    <User className="h-5 w-5" />
+                </Link>
+            )}
+        </div>
+    )
+}
 
 export function Header() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
