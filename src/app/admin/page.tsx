@@ -260,7 +260,7 @@ export default function AdminDashboard() {
                   </TableCell>
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell>
-                    <Badge variant={product.active ? "default" : "outline"} className={product.active ? 'bg-green-100 text-green-800' : ''}>
+                    <Badge variant={product.active ? "default" : "outline"} className={product.active ? 'bg-green-500 text-white' : ''}>
                       {product.active ? "Activo" : "Inactivo"}
                     </Badge>
                   </TableCell>
