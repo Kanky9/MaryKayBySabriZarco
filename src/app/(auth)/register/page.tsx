@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential } from "firebase/auth";
+import { auth, db } from "@/lib/firebase";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -27,11 +28,28 @@ export default function RegisterPage() {
   const router = useRouter();
   const { toast } = useToast();
 
+  const createUserProfile = async (userCred: UserCredential, isGoogleSignIn = false) => {
+    const user = userCred.user;
+    const userRef = doc(db, "users", user.uid);
+    const userDoc = await getDoc(userRef);
+
+    if (!userDoc.exists()) {
+      await setDoc(userRef, {
+        uid: user.uid,
+        email: user.email,
+        displayName: isGoogleSignIn ? user.displayName : `${firstName} ${lastName}`,
+        photoURL: user.photoURL,
+        is_admin: false, // Default role
+      });
+    }
+    router.push('/admin');
+  };
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      router.push('/admin');
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      await createUserProfile(userCredential);
     } catch (error) {
       console.error("Error signing up: ", error);
       toast({
@@ -45,8 +63,8 @@ export default function RegisterPage() {
   const handleGoogleLogin = async () => {
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
-      router.push('/admin');
+      const userCredential = await signInWithPopup(auth, provider);
+      await createUserProfile(userCredential, true);
     } catch (error) {
       console.error("Error with Google sign in: ", error);
        toast({

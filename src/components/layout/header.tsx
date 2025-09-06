@@ -33,9 +33,11 @@ const NavLinks = ({ onLinkClick }: { onLinkClick?: () => void }) => {
       </Link>
       {user ? (
         <>
-         <Link href="/admin" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
-            Admin
-          </Link>
+         {user.is_admin && (
+           <Link href="/admin" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
+              Admin
+            </Link>
+         )}
           <button onClick={handleLogout} className="text-muted-foreground transition-colors hover:text-foreground flex items-center">
             <LogOut className="mr-2 h-4 w-4" />
             Logout
