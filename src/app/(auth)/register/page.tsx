@@ -1,70 +1,133 @@
-import Link from "next/link"
+"use client";
 
-import { Button } from "@/components/ui/button"
+import Link from "next/link";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { auth } from "@/lib/firebase";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Separator } from "@/components/ui/separator"
-import { GoogleIcon } from "@/components/auth/google-icon"
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { GoogleIcon } from "@/components/auth/google-icon";
+import { useToast } from "@/hooks/use-toast";
 
 export default function RegisterPage() {
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await createUserWithEmailAndPassword(auth, email, password);
+      router.push('/admin');
+    } catch (error) {
+      console.error("Error signing up: ", error);
+      toast({
+        title: "Error al registrarse",
+        description: "Hubo un problema al crear tu cuenta. Inténtalo de nuevo.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+      router.push('/admin');
+    } catch (error) {
+      console.error("Error with Google sign in: ", error);
+       toast({
+        title: "Error de autenticación",
+        description: "Hubo un problema al iniciar sesión con Google.",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
     <div className="flex items-center justify-center py-12 px-4">
-        <Card className="mx-auto max-w-sm">
+      <Card className="mx-auto max-w-sm">
         <CardHeader>
-            <CardTitle className="text-xl">Crear Cuenta de Administrador</CardTitle>
-            <CardDescription>
+          <CardTitle className="text-xl">Crear Cuenta de Administrador</CardTitle>
+          <CardDescription>
             Ingresa tu información para crear una cuenta
-            </CardDescription>
+          </CardDescription>
         </CardHeader>
         <CardContent>
-            <div className="grid gap-4">
+          <form onSubmit={handleRegister} className="grid gap-4">
             <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
+              <div className="grid gap-2">
                 <Label htmlFor="first-name">Nombre</Label>
-                <Input id="first-name" placeholder="Sabri" required />
-                </div>
-                <div className="grid gap-2">
+                <Input 
+                  id="first-name" 
+                  placeholder="Sabri" 
+                  required 
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                />
+              </div>
+              <div className="grid gap-2">
                 <Label htmlFor="last-name">Apellido</Label>
-                <Input id="last-name" placeholder="Zarco" required />
-                </div>
+                <Input 
+                  id="last-name" 
+                  placeholder="Zarco" 
+                  required 
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </div>
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
+              <Label htmlFor="email">Email</Label>
+              <Input
                 id="email"
                 type="email"
                 placeholder="m@example.com"
                 required
-                />
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="password">Contraseña</Label>
-                <Input id="password" type="password" />
+              <Label htmlFor="password">Contraseña</Label>
+              <Input 
+                id="password" 
+                type="password" 
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
             </div>
             <Button type="submit" className="w-full">
-                Crear Cuenta
+              Crear Cuenta
             </Button>
-            <Separator className="my-2" />
-            <Button variant="outline" className="w-full">
-                <GoogleIcon className="mr-2 h-4 w-4" />
-                Registrarse con Google
-            </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
+          </form>
+          <Separator className="my-4" />
+          <Button variant="outline" className="w-full" onClick={handleGoogleLogin}>
+            <GoogleIcon className="mr-2 h-4 w-4" />
+            Registrarse con Google
+          </Button>
+          <div className="mt-4 text-center text-sm">
             ¿Ya tienes una cuenta?{" "}
             <Link href="/login" className="underline">
-                Inicia sesión
+              Inicia sesión
             </Link>
-            </div>
+          </div>
         </CardContent>
-        </Card>
+      </Card>
     </div>
-  )
+  );
 }

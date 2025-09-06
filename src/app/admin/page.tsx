@@ -1,8 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
 import type { Product } from "@/lib/types";
-import { mockProducts as initialProducts } from "@/lib/mock-data";
+import { db } from "@/lib/firebase";
+import {
+  collection,
+  getDocs,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  query,
+  orderBy,
+} from "firebase/firestore";
 
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -38,6 +50,7 @@ import {
 import { ProductForm } from "@/components/product-form";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type DialogState = {
   isOpen: boolean;
@@ -45,9 +58,46 @@ type DialogState = {
 };
 
 export default function AdminDashboard() {
-  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [products, setProducts] = useState<Product[]>([]);
   const [dialogState, setDialogState] = useState<DialogState>({ isOpen: false, product: null });
+  const [isLoading, setIsLoading] = useState(true);
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.push("/login");
+    }
+  }, [user, authLoading, router]);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      if (!user) return;
+      setIsLoading(true);
+      try {
+        const productsCollection = collection(db, "products");
+        const q = query(productsCollection, orderBy("name", "asc"));
+        const productSnapshot = await getDocs(q);
+        const productList = productSnapshot.docs.map(doc => ({ ...doc.data(), id: doc.id } as Product));
+        setProducts(productList);
+      } catch (error) {
+        console.error("Error fetching products: ", error);
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "No se pudieron cargar los productos.",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchProducts();
+    }
+  }, [user, toast]);
+  
 
   const openDialog = (product: Product | null = null) => {
     setDialogState({ isOpen: true, product });
@@ -57,27 +107,73 @@ export default function AdminDashboard() {
     setDialogState({ isOpen: false, product: null });
   };
 
-  const handleFormSubmit = (values: Omit<Product, 'id'>) => {
-    if (dialogState.product) {
-      // Edit existing product
-      setProducts(products.map(p => p.id === dialogState.product!.id ? { ...p, ...values } : p));
-      toast({ title: "Producto actualizado", description: "El producto ha sido actualizado exitosamente." });
-    } else {
-      // Add new product
-      const newProduct = { ...values, id: (products.length + 1).toString() };
-      setProducts([newProduct, ...products]);
-      toast({ title: "Producto agregado", description: "El nuevo producto ha sido agregado exitosamente." });
+  const handleFormSubmit = async (values: Omit<Product, 'id'>) => {
+    try {
+      if (dialogState.product) {
+        const productRef = doc(db, "products", dialogState.product.id);
+        await updateDoc(productRef, values);
+        setProducts(products.map(p => p.id === dialogState.product!.id ? { ...p, ...values } : p));
+        toast({ title: "Producto actualizado", description: "El producto ha sido actualizado exitosamente." });
+      } else {
+        const docRef = await addDoc(collection(db, "products"), values);
+        const newProduct = { ...values, id: docRef.id };
+        setProducts([newProduct, ...products].sort((a,b) => a.name.localeCompare(b.name)));
+        toast({ title: "Producto agregado", description: "El nuevo producto ha sido agregado exitosamente." });
+      }
+      closeDialog();
+    } catch (error) {
+       console.error("Error saving product: ", error);
+       toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el producto." });
     }
-    closeDialog();
   };
 
-  const handleDeleteProduct = (productId: string) => {
-    setProducts(products.filter(p => p.id !== productId));
-    toast({ variant: "destructive", title: "Producto eliminado", description: "El producto ha sido eliminado." });
+  const handleDeleteProduct = async (productId: string) => {
+    try {
+      await deleteDoc(doc(db, "products", productId));
+      setProducts(products.filter(p => p.id !== productId));
+      toast({ variant: "destructive", title: "Producto eliminado", description: "El producto ha sido eliminado." });
+    } catch(error) {
+      console.error("Error deleting product: ", error);
+      toast({ variant: "destructive", title: "Error", description: "No se pudo eliminar el producto." });
+    }
   };
   
-  const handleToggleActive = (productId: string) => {
-    setProducts(products.map(p => p.id === productId ? { ...p, active: !p.active } : p));
+  const handleToggleActive = async (product: Product) => {
+    try {
+      const productRef = doc(db, "products", product.id);
+      await updateDoc(productRef, { active: !product.active });
+      setProducts(products.map(p => p.id === product.id ? { ...p, active: !p.active } : p));
+    } catch (error) {
+       console.error("Error updating product status: ", error);
+       toast({ variant: "destructive", title: "Error", description: "No se pudo actualizar el estado del producto." });
+    }
+  }
+
+  if (authLoading || !user) {
+    return (
+      <div className="container mx-auto py-12">
+        <Skeleton className="h-12 w-1/4 mb-8" />
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-8 w-1/3" />
+            <Skeleton className="h-4 w-2/3" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex items-center space-x-4">
+                  <Skeleton className="h-16 w-16 rounded-md" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-[250px]" />
+                    <Skeleton className="h-4 w-[200px]" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   return (
@@ -100,6 +196,19 @@ export default function AdminDashboard() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+           {isLoading ? (
+            <div className="space-y-4">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="flex items-center space-x-4 p-4">
+                  <Skeleton className="h-16 w-16 rounded-md" />
+                   <div className="w-full space-y-2">
+                    <Skeleton className="h-4 w-1/3" />
+                    <Skeleton className="h-4 w-1/4" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -122,7 +231,7 @@ export default function AdminDashboard() {
                       alt={product.name}
                       className="aspect-square rounded-md object-cover"
                       height="64"
-                      src={product.image}
+                      src={product.image || 'https://placehold.co/64x64'}
                       width="64"
                       data-ai-hint="cosmetic product"
                     />
@@ -151,7 +260,7 @@ export default function AdminDashboard() {
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Acciones</DropdownMenuLabel>
                         <DropdownMenuItem onClick={() => openDialog(product)}>Editar</DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleToggleActive(product.id)}>{product.active ? 'Desactivar' : 'Activar'}</DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => handleToggleActive(product)}>{product.active ? 'Desactivar' : 'Activar'}</DropdownMenuItem>
                         <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteProduct(product.id)}>Eliminar</DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -160,6 +269,7 @@ export default function AdminDashboard() {
               ))}
             </TableBody>
           </Table>
+          )}
         </CardContent>
       </Card>
 

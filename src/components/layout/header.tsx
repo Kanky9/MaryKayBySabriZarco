@@ -1,7 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { useAuth } from "@/hooks/use-auth";
+import { auth } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Package2, Instagram, Mail } from "lucide-react";
+import { Menu, Package2, Instagram, Mail, LogOut } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 
 const phoneNumber = "5491122334455"; // Use a real number here
@@ -9,20 +15,40 @@ const mailAddress = "sabri.zarco@example.com";
 const instagramUrl = "https://instagram.com/sabri.zarco";
 const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent("Hola Sabri, te contacto desde tu página web.")}`;
 
+const NavLinks = ({ onLinkClick }: { onLinkClick?: () => void }) => {
+  const { user } = useAuth();
+  const router = useRouter();
 
-const NavLinks = () => (
+  const handleLogout = async () => {
+    await signOut(auth);
+    if(onLinkClick) onLinkClick();
+    router.push('/login');
+  };
+
+  return (
     <>
-        <Link href="/" className="text-muted-foreground transition-colors hover:text-foreground">
-            Catálogo
-        </Link>
-        <Link href="/admin" className="text-muted-foreground transition-colors hover:text-foreground">
+      <Link href="/" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
+        Catálogo
+      </Link>
+      {user ? (
+        <>
+         <Link href="/admin" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
             Admin
+          </Link>
+          <button onClick={handleLogout} className="text-muted-foreground transition-colors hover:text-foreground flex items-center">
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
+          </button>
+        </>
+      ) : (
+        <Link href="/login" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
+          Login
         </Link>
-        <Link href="/login" className="text-muted-foreground transition-colors hover:text-foreground">
-            Login
-        </Link>
+      )}
     </>
-)
+  );
+};
+
 
 const SocialLinks = () => (
     <div className="flex items-center gap-4">
@@ -39,11 +65,13 @@ const SocialLinks = () => (
 )
 
 export function Header() {
+  const [isSheetOpen, setIsSheetOpen] = React.useState(false);
+
   return (
     <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-50">
       <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6 w-full">
         <Link
-          href="#"
+          href="/"
           className="flex items-center gap-2 text-lg font-semibold md:text-base"
         >
           <Package2 className="h-6 w-6 text-primary" />
@@ -59,7 +87,7 @@ export function Header() {
         </div>
         <SocialLinks />
       </nav>
-      <Sheet>
+      <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetTrigger asChild>
           <Button
             variant="outline"
@@ -79,7 +107,7 @@ export function Header() {
               <Package2 className="h-6 w-6 text-primary" />
               <span className="sr-only">Mary Kay</span>
             </Link>
-            <NavLinks />
+            <NavLinks onLinkClick={() => setIsSheetOpen(false)} />
             <div className="pt-4 border-t">
                 <SocialLinks />
             </div>
@@ -92,3 +120,4 @@ export function Header() {
     </header>
   );
 }
+import * as React from "react";
