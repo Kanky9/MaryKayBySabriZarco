@@ -91,7 +91,7 @@ export default function RegisterPage() {
                 <Label htmlFor="first-name">Nombre</Label>
                 <Input 
                   id="first-name" 
-                  placeholder="Sabri" 
+                  placeholder="Nombre" 
                   required 
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
@@ -101,7 +101,7 @@ export default function RegisterPage() {
                 <Label htmlFor="last-name">Apellido</Label>
                 <Input 
                   id="last-name" 
-                  placeholder="Zarco" 
+                  placeholder="Apellido" 
                   required 
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
@@ -113,7 +113,7 @@ export default function RegisterPage() {
               <Input
                 id="email"
                 type="email"
-                placeholder="m@example.com"
+                placeholder="email@ejemplo.com"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
