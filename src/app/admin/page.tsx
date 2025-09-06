@@ -58,6 +58,7 @@ import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 
 type ProductDialogState = {
   isOpen: boolean;
@@ -68,6 +69,8 @@ type CategoryDialogState = {
   isOpen: boolean;
 };
 
+type ActiveView = 'products' | 'categories';
+
 export default function AdminDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -76,6 +79,7 @@ export default function AdminDashboard() {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeView, setActiveView] = useState<ActiveView>('products');
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
@@ -270,193 +274,223 @@ export default function AdminDashboard() {
 
   return (
     <div className="container mx-auto py-12">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2">
-           <div className="flex items-center justify-between mb-8">
-            <div>
-              <h1 className="text-3xl font-bold">Gestión de Productos</h1>
-              <p className="text-muted-foreground">Agrega, edita y elimina productos de tu catálogo.</p>
-            </div>
-            <Button onClick={() => openProductDialog()}>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Agregar Producto
+        <div className="flex items-center justify-center mb-8 border-b">
+            <Button
+                variant="ghost"
+                onClick={() => setActiveView('products')}
+                className={cn(
+                    "py-4 px-6 rounded-none border-b-2",
+                    activeView === 'products'
+                        ? 'border-pink-500 text-pink-600'
+                        : 'border-transparent text-muted-foreground'
+                )}
+            >
+                Gestión de Productos
             </Button>
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Productos</CardTitle>
-              <CardDescription>
-                Una lista de todos los productos en tu tienda.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <div className="space-y-4">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="flex items-center space-x-4 p-4">
-                      <Skeleton className="h-16 w-16 rounded-md" />
-                      <div className="w-full space-y-2">
-                        <Skeleton className="h-4 w-1/3" />
-                        <Skeleton className="h-4 w-1/4" />
-                      </div>
+            <Button
+                variant="ghost"
+                onClick={() => setActiveView('categories')}
+                className={cn(
+                    "py-4 px-6 rounded-none border-b-2",
+                    activeView === 'categories'
+                        ? 'border-pink-500 text-pink-600'
+                        : 'border-transparent text-muted-foreground'
+                )}
+            >
+                Gestión de Categorías
+            </Button>
+        </div>
+
+        {activeView === 'products' && (
+             <div>
+                <div className="flex items-center justify-between mb-8">
+                    <div>
+                    <h1 className="text-3xl font-bold">Productos</h1>
+                    <p className="text-muted-foreground">Agrega, edita y elimina productos de tu catálogo.</p>
                     </div>
-                  ))}
+                    <Button onClick={() => openProductDialog()}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Agregar Producto
+                    </Button>
                 </div>
-              ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="hidden w-[100px] sm:table-cell">
-                      <span className="sr-only">Imagen</span>
-                    </TableHead>
-                    <TableHead>Nombre</TableHead>
-                    <TableHead>Estado</TableHead>
-                    <TableHead>Categoría</TableHead>
-                    <TableHead className="hidden md:table-cell">Precio</TableHead>
-                    <TableHead>
-                      <span className="sr-only">Acciones</span>
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {products.map(product => {
-                    const categoryName = categories.find(c => c.id === product.category)?.name || "Sin categoría";
-                    return (
-                    <TableRow key={product.id}>
-                      <TableCell className="hidden sm:table-cell">
-                        <Image
-                          alt={product.name}
-                          className="aspect-square rounded-md object-cover"
-                          height="64"
-                          src={product.image || 'https://placehold.co/64x64'}
-                          width="64"
-                          data-ai-hint="cosmetic product"
-                        />
-                      </TableCell>
-                      <TableCell className="font-medium">{product.name}</TableCell>
-                      <TableCell>
-                        <Badge variant={product.active ? "default" : "outline"} className={product.active ? 'bg-green-500 text-white' : ''}>
-                          {product.active ? "Activo" : "Inactivo"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">{categoryName}</Badge>
-                      </TableCell>
-                      <TableCell className="hidden md:table-cell">
-                        ${product.price.toFixed(2)}
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button
-                              aria-haspopup="true"
-                              size="icon"
-                              variant="ghost"
-                            >
-                              <MoreHorizontal className="h-4 w-4" />
-                              <span className="sr-only">Toggle menu</span>
+                <Card>
+                    <CardHeader>
+                    <CardTitle>Lista de Productos</CardTitle>
+                    <CardDescription>
+                        Una lista de todos los productos en tu tienda.
+                    </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                    {isLoading ? (
+                        <div className="space-y-4">
+                        {[...Array(5)].map((_, i) => (
+                            <div key={i} className="flex items-center space-x-4 p-4">
+                            <Skeleton className="h-16 w-16 rounded-md" />
+                            <div className="w-full space-y-2">
+                                <Skeleton className="h-4 w-1/3" />
+                                <Skeleton className="h-4 w-1/4" />
+                            </div>
+                            </div>
+                        ))}
+                        </div>
+                    ) : (
+                    <Table>
+                        <TableHeader>
+                        <TableRow>
+                            <TableHead className="hidden w-[100px] sm:table-cell">
+                            <span className="sr-only">Imagen</span>
+                            </TableHead>
+                            <TableHead>Nombre</TableHead>
+                            <TableHead>Estado</TableHead>
+                            <TableHead>Categoría</TableHead>
+                            <TableHead className="hidden md:table-cell">Precio</TableHead>
+                            <TableHead>
+                            <span className="sr-only">Acciones</span>
+                            </TableHead>
+                        </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                        {products.map(product => {
+                            const categoryName = categories.find(c => c.id === product.category)?.name || "Sin categoría";
+                            return (
+                            <TableRow key={product.id}>
+                            <TableCell className="hidden sm:table-cell">
+                                <Image
+                                alt={product.name}
+                                className="aspect-square rounded-md object-cover"
+                                height="64"
+                                src={product.image || 'https://placehold.co/64x64'}
+                                width="64"
+                                data-ai-hint="cosmetic product"
+                                />
+                            </TableCell>
+                            <TableCell className="font-medium">{product.name}</TableCell>
+                            <TableCell>
+                                <Badge variant={product.active ? "default" : "outline"} className={product.active ? 'bg-green-500 text-white' : ''}>
+                                {product.active ? "Activo" : "Inactivo"}
+                                </Badge>
+                            </TableCell>
+                            <TableCell>
+                                <Badge variant="secondary">{categoryName}</Badge>
+                            </TableCell>
+                            <TableCell className="hidden md:table-cell">
+                                ${product.price.toFixed(2)}
+                            </TableCell>
+                            <TableCell>
+                                <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button
+                                    aria-haspopup="true"
+                                    size="icon"
+                                    variant="ghost"
+                                    >
+                                    <MoreHorizontal className="h-4 w-4" />
+                                    <span className="sr-only">Toggle menu</span>
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuLabel>Acciones</DropdownMenuLabel>
+                                    <DropdownMenuItem onClick={() => openProductDialog(product)}>Editar</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleToggleActive(product)}>{product.active ? 'Desactivar' : 'Activar'}</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteProduct(product.id)}>Eliminar</DropdownMenuItem>
+                                </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                            </TableRow>
+                        )})}
+                        </TableBody>
+                    </Table>
+                    )}
+                    </CardContent>
+                </Card>
+            </div>
+        )}
+        
+        {activeView === 'categories' && (
+            <div>
+                <div className="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 className="text-3xl font-bold">Categorías</h1>
+                        <p className="text-muted-foreground">Gestiona las categorías de tus productos.</p>
+                    </div>
+                    <Button onClick={openCategoryDialog}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Agregar Categoría
+                    </Button>
+                </div>
+                <Card>
+                    <CardHeader>
+                    <CardTitle>Lista de Categorías</CardTitle>
+                     <CardDescription>
+                        Todas las categorías disponibles para tus productos.
+                    </CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                    {isLoading ? (
+                        <div className="space-y-2">
+                            <Skeleton className="h-8 w-full" />
+                            <Skeleton className="h-8 w-full" />
+                            <Skeleton className="h-8 w-full" />
+                        </div>
+                    ) : (
+                        <ul className="space-y-2">
+                        {categories.map(category => (
+                            <li key={category.id} className="flex items-center justify-between p-3 rounded-md bg-muted/50">
+                            <span className="font-medium">{category.name}</span>
+                            <Button variant="ghost" size="icon" onClick={() => handleDeleteCategory(category.id)}>
+                                <Trash2 className="h-4 w-4 text-destructive" />
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuLabel>Acciones</DropdownMenuLabel>
-                            <DropdownMenuItem onClick={() => openProductDialog(product)}>Editar</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleToggleActive(product)}>{product.active ? 'Desactivar' : 'Activar'}</DropdownMenuItem>
-                            <DropdownMenuItem className="text-destructive" onClick={() => handleDeleteProduct(product.id)}>Eliminar</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  )})}
-                </TableBody>
-              </Table>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-        <div>
-          <div className="flex items-center justify-between mb-8">
-              <div>
-                  <h2 className="text-3xl font-bold">Categorías</h2>
-                  <p className="text-muted-foreground">Gestiona las categorías de tus productos.</p>
-              </div>
-              <Button onClick={openCategoryDialog}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Agregar
-              </Button>
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>Lista de Categorías</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                 <div className="space-y-2">
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                    <Skeleton className="h-8 w-full" />
-                 </div>
-              ) : (
-                <ul className="space-y-2">
-                  {categories.map(category => (
-                    <li key={category.id} className="flex items-center justify-between p-2 rounded-md bg-muted/50">
-                      <span className="font-medium">{category.name}</span>
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteCategory(category.id)}>
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+                            </li>
+                        ))}
+                        </ul>
+                    )}
+                    </CardContent>
+                </Card>
+            </div>
+        )}
 
-
-      <Dialog open={productDialogState.isOpen} onOpenChange={closeProductDialog}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>{productDialogState.product ? "Editar Producto" : "Agregar Producto"}</DialogTitle>
-          </DialogHeader>
-          <ProductForm
-            product={productDialogState.product}
-            categories={categories}
-            onSubmit={handleProductFormSubmit}
-            onCancel={closeProductDialog}
-            isSubmitting={isSubmitting}
-          />
-        </DialogContent>
-      </Dialog>
-      
-      <Dialog open={categoryDialogState.isOpen} onOpenChange={closeCategoryDialog}>
-        <DialogContent className="sm:max-w-md">
-           <form onSubmit={handleAddCategory}>
-              <DialogHeader>
-                  <DialogTitle>Agregar Nueva Categoría</DialogTitle>
-              </DialogHeader>
-              <div className="py-4">
-                  <Label htmlFor="category-name">Nombre de la Categoría</Label>
-                  <Input 
-                      id="category-name" 
-                      value={newCategoryName} 
-                      onChange={(e) => setNewCategoryName(e.target.value)} 
-                      placeholder="Ej: Labiales"
-                      disabled={isSubmitting}
-                  />
-              </div>
-              <DialogFooter>
-                  <DialogClose asChild>
-                      <Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button>
-                  </DialogClose>
-                  <Button type="submit" disabled={isSubmitting}>
-                      {isSubmitting ? 'Agregando...' : 'Agregar'}
-                  </Button>
-              </DialogFooter>
-           </form>
-        </DialogContent>
-      </Dialog>
+        <Dialog open={productDialogState.isOpen} onOpenChange={closeProductDialog}>
+            <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+                <DialogTitle>{productDialogState.product ? "Editar Producto" : "Agregar Producto"}</DialogTitle>
+            </DialogHeader>
+            <ProductForm
+                product={productDialogState.product}
+                categories={categories}
+                onSubmit={handleProductFormSubmit}
+                onCancel={closeProductDialog}
+                isSubmitting={isSubmitting}
+            />
+            </DialogContent>
+        </Dialog>
+        
+        <Dialog open={categoryDialogState.isOpen} onOpenChange={closeCategoryDialog}>
+            <DialogContent className="sm:max-w-md">
+            <form onSubmit={handleAddCategory}>
+                <DialogHeader>
+                    <DialogTitle>Agregar Nueva Categoría</DialogTitle>
+                </DialogHeader>
+                <div className="py-4">
+                    <Label htmlFor="category-name">Nombre de la Categoría</Label>
+                    <Input 
+                        id="category-name" 
+                        value={newCategoryName} 
+                        onChange={(e) => setNewCategoryName(e.target.value)} 
+                        placeholder="Ej: Labiales"
+                        disabled={isSubmitting}
+                    />
+                </div>
+                <DialogFooter>
+                    <DialogClose asChild>
+                        <Button type="button" variant="outline" disabled={isSubmitting}>Cancelar</Button>
+                    </DialogClose>
+                    <Button type="submit" disabled={isSubmitting}>
+                        {isSubmitting ? 'Agregando...' : 'Agregar'}
+                    </Button>
+                </DialogFooter>
+            </form>
+            </DialogContent>
+        </Dialog>
     </div>
   );
 }
-
-    
