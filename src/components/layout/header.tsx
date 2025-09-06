@@ -57,7 +57,7 @@ const SocialLinks = () => {
     const { user } = useAuth();
     return (
         <div className="flex items-center gap-4">
-            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp" className="text-muted-foreground hover:text-foreground transition-colors">
+            <a href={whatsappUrl} target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp" className="text-muted-foreground hover:text-green-500 transition-colors">
                 <WhatsappIcon className="h-5 w-5" />
             </a>
             <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="Visitar Instagram" className="text-muted-foreground hover:text-foreground transition-colors">
