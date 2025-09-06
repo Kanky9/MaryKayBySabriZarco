@@ -7,7 +7,7 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Package2, Instagram, Mail, LogOut, ShoppingCart } from "lucide-react";
+import { Menu, Instagram, Mail, LogOut } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import * as React from "react";
 
@@ -70,19 +70,23 @@ export function Header() {
 
   return (
     <header className="sticky top-0 flex h-20 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 md:px-6 z-50">
-      <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6 w-full">
-        <Link
-          href="/"
-          className="flex items-center gap-2 text-lg font-semibold md:text-base mr-4"
-        >
-          <span className="font-headline text-4xl text-gray-800">SZ</span>
-        </Link>
-        <div className="flex-1">
+      <nav className="hidden w-full flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6">
+        <div className="w-1/3">
+           <Link
+              href="/"
+              className="flex items-center gap-2 text-lg font-semibold md:text-base"
+            >
+              <span className="font-headline text-3xl text-gray-800 whitespace-nowrap">Mary Kay By Sabri Zarco</span>
+            </Link>
+        </div>
+        <div className="flex flex-1 justify-center">
             <div className="flex items-center gap-6 font-body tracking-wider">
                 <NavLinks />
             </div>
         </div>
-        <SocialLinks />
+        <div className="w-1/3 flex justify-end">
+          <SocialLinks />
+        </div>
       </nav>
       <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
         <SheetTrigger asChild>
@@ -101,7 +105,7 @@ export function Header() {
               href="/"
               className="flex items-center gap-2 text-lg font-semibold"
             >
-              <span className="font-headline text-4xl text-gray-800">SZ</span>
+              <span className="font-headline text-3xl text-gray-800">Mary Kay By Sabri Zarco</span>
               <span className="sr-only">Sabri Zarco</span>
             </Link>
             <NavLinks onLinkClick={() => setIsSheetOpen(false)} />
@@ -111,8 +115,8 @@ export function Header() {
           </nav>
         </SheetContent>
       </Sheet>
-      <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4 justify-end md:hidden">
-        <Link href="/" className="font-headline text-3xl text-gray-800">SZ</Link>
+      <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4 justify-center md:hidden">
+        <Link href="/" className="font-headline text-2xl text-gray-800 whitespace-nowrap">Mary Kay By Sabri Zarco</Link>
       </div>
     </header>
   );

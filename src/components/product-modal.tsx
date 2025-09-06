@@ -36,8 +36,8 @@ export default function ProductModal({ product, onClose }: ProductModalProps) {
           </div>
           <div className="flex flex-col p-8">
             <DialogHeader className="text-left">
-              <DialogTitle className="text-3xl font-headline font-bold mb-2">{product.name}</DialogTitle>
-              <p className="text-2xl font-headline font-semibold text-primary">${product.price.toFixed(2)}</p>
+              <DialogTitle className="text-3xl font-bold mb-2">{product.name}</DialogTitle>
+              <p className="text-2xl font-bold text-primary">${product.price.toFixed(2)}</p>
             </DialogHeader>
             <DialogDescription className="text-base text-muted-foreground mt-4 flex-grow">
               {product.description}
