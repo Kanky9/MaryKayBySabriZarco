@@ -7,8 +7,9 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Package2, Instagram, Mail, LogOut } from "lucide-react";
+import { Menu, Package2, Instagram, Mail, LogOut, ShoppingCart } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
+import * as React from "react";
 
 const phoneNumber = "5491122334455"; // Use a real number here
 const mailAddress = "sabri.zarco@example.com";
@@ -68,20 +69,16 @@ export function Header() {
   const [isSheetOpen, setIsSheetOpen] = React.useState(false);
 
   return (
-    <header className="sticky top-0 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 z-50">
+    <header className="sticky top-0 flex h-20 items-center gap-4 border-b bg-background/95 backdrop-blur-sm px-4 md:px-6 z-50">
       <nav className="hidden flex-col gap-6 text-lg font-medium md:flex md:flex-row md:items-center md:gap-5 md:text-sm lg:gap-6 w-full">
         <Link
           href="/"
-          className="flex items-center gap-2 text-lg font-semibold md:text-base"
+          className="flex items-center gap-2 text-lg font-semibold md:text-base mr-4"
         >
-          <Package2 className="h-6 w-6 text-primary" />
-          <span className="sr-only">Mary Kay</span>
+          <span className="font-headline text-4xl text-gray-800">SZ</span>
         </Link>
         <div className="flex-1">
-            <div className="flex items-center gap-5">
-                <Link href="/" className="font-bold text-foreground transition-colors hover:text-foreground">
-                    Mary Kay By Sabri Zarco
-                </Link>
+            <div className="flex items-center gap-6 font-body tracking-wider">
                 <NavLinks />
             </div>
         </div>
@@ -104,8 +101,8 @@ export function Header() {
               href="/"
               className="flex items-center gap-2 text-lg font-semibold"
             >
-              <Package2 className="h-6 w-6 text-primary" />
-              <span className="sr-only">Mary Kay</span>
+              <span className="font-headline text-4xl text-gray-800">SZ</span>
+              <span className="sr-only">Sabri Zarco</span>
             </Link>
             <NavLinks onLinkClick={() => setIsSheetOpen(false)} />
             <div className="pt-4 border-t">
@@ -115,9 +112,8 @@ export function Header() {
         </SheetContent>
       </Sheet>
       <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4 justify-end md:hidden">
-        <Link href="/" className="font-bold text-foreground">Mary Kay</Link>
+        <Link href="/" className="font-headline text-3xl text-gray-800">SZ</Link>
       </div>
     </header>
   );
 }
-import * as React from "react";
