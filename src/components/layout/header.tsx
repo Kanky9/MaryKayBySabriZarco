@@ -76,7 +76,7 @@ export function Header() {
               href="/"
               className="flex items-center gap-2 text-lg font-semibold md:text-base"
             >
-              <span className="font-headline text-3xl text-gray-800 whitespace-nowrap">Mary Kay By Sabri Zarco</span>
+              <span className="font-headline text-2xl text-gray-800 whitespace-nowrap">Mary Kay By Sabri Zarco</span>
             </Link>
         </div>
         <div className="flex flex-1 justify-center">
@@ -105,7 +105,7 @@ export function Header() {
               href="/"
               className="flex items-center gap-2 text-lg font-semibold"
             >
-              <span className="font-headline text-3xl text-gray-800">Mary Kay By Sabri Zarco</span>
+              <span className="font-headline text-2xl text-gray-800">Mary Kay By Sabri Zarco</span>
               <span className="sr-only">Sabri Zarco</span>
             </Link>
             <NavLinks onLinkClick={() => setIsSheetOpen(false)} />
