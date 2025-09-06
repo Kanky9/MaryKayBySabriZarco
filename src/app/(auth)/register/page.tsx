@@ -42,7 +42,7 @@ export default function RegisterPage() {
         is_admin: false, // Default role
       });
     }
-    router.push('/admin');
+    router.push('/');
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -79,7 +79,7 @@ export default function RegisterPage() {
     <div className="flex items-center justify-center py-12 px-4">
       <Card className="mx-auto max-w-sm">
         <CardHeader>
-          <CardTitle className="text-xl">Crear Cuenta de Administrador</CardTitle>
+          <CardTitle className="text-xl">Crear Cuenta</CardTitle>
           <CardDescription>
             Ingresa tu información para crear una cuenta
           </CardDescription>

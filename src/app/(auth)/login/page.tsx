@@ -30,7 +30,7 @@ export default function LoginPage() {
     e.preventDefault();
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      router.push('/admin');
+      router.push('/');
     } catch (error) {
       console.error("Error signing in: ", error);
       toast({
@@ -55,7 +55,7 @@ export default function LoginPage() {
         is_admin: false,
       });
     }
-    router.push('/admin');
+    router.push('/');
   }
 
   const handleGoogleLogin = async () => {
@@ -79,7 +79,7 @@ export default function LoginPage() {
         <CardHeader>
           <CardTitle className="text-2xl">Iniciar Sesión</CardTitle>
           <CardDescription>
-            Ingresa tu email para acceder a tu cuenta de administrador.
+            Ingresa tu email para acceder a tu cuenta.
           </CardDescription>
         </CardHeader>
         <CardContent>

@@ -69,14 +69,18 @@ export default function AdminDashboard() {
   const router = useRouter();
 
   useEffect(() => {
-    if (!authLoading && !user) {
-      router.push("/login");
+    if (!authLoading) {
+      if (!user) {
+        router.push("/login");
+      } else if (!user.is_admin) {
+        router.push("/");
+      }
     }
   }, [user, authLoading, router]);
 
   useEffect(() => {
     const fetchProducts = async () => {
-      if (!user) return;
+      if (!user || !user.is_admin) return;
       setIsLoading(true);
       try {
         const productsCollection = collection(db, "products");
@@ -96,7 +100,7 @@ export default function AdminDashboard() {
       }
     };
 
-    if (user) {
+    if (user && user.is_admin) {
       fetchProducts();
     }
   }, [user, toast]);
@@ -171,7 +175,7 @@ export default function AdminDashboard() {
     }
   }
 
-  if (authLoading || !user) {
+  if (authLoading || !user || !user.is_admin) {
     return (
       <div className="container mx-auto py-12">
         <Skeleton className="h-12 w-1/4 mb-8" />
