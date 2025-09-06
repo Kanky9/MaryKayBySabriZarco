@@ -1,0 +1,68 @@
+import type { Product } from '@/lib/types';
+
+export const mockProducts: Product[] = [
+  {
+    id: '1',
+    name: 'Base Líquida TimeWise 3D Acabado Mate',
+    price: 25.50,
+    description: 'Una base de larga duración que proporciona un acabado mate impecable. Ayuda a controlar el brillo y la oleosidad durante todo el día. Disponible en una amplia gama de tonos.',
+    image: 'https://picsum.photos/seed/makeup1/600/600',
+    active: true,
+  },
+  {
+    id: '2',
+    name: 'Labial en Gel Semi-Mate Mary Kay',
+    price: 15.00,
+    description: 'Color intenso y duradero con una sensación de confort inigualable. Su fórmula en gel se desliza suavemente sobre los labios, dejándolos suaves e hidratados.',
+    image: 'https://picsum.photos/seed/lipstick2/600/600',
+    active: true,
+  },
+  {
+    id: '3',
+    name: 'Set Milagroso 3D TimeWise',
+    price: 95.00,
+    description: 'Un régimen de cuidado de la piel que defiende, demora y demuestra resultados visibles contra los signos del envejecimiento. Incluye limpiadora, crema de día, crema de noche y crema para el contorno de ojos.',
+    image: 'https://picsum.photos/seed/skincare3/600/600',
+    active: true,
+  },
+  {
+    id: '4',
+    name: 'Máscara para Pestañas Lash Intensity',
+    price: 18.00,
+    description: 'Multiplica el volumen de tus pestañas para un look impactante. Su cepillo especial separa y cubre cada pestaña desde la raíz hasta la punta.',
+    image: 'https://picsum.photos/seed/mascara4/600/600',
+    active: true,
+  },
+  {
+    id: '5',
+    name: 'Desmaquillante de Ojos Líquido Libre de Aceite',
+    price: 16.50,
+    description: 'Elimina suavemente el maquillaje de los ojos, incluso el resistente al agua, sin dejar residuos grasos. Apto para ojos sensibles y usuarias de lentes de contacto.',
+    image: 'https://picsum.photos/seed/remover5/600/600',
+    active: false,
+  },
+  {
+    id: '6',
+    name: 'Fragancia Modern Charm',
+    price: 38.00,
+    description: 'Una fragancia floral y moderna para la mujer carismática. Con notas de bergamota italiana, magnolia y ámbar.',
+    image: 'https://picsum.photos/seed/perfume6/600/600',
+    active: true,
+  },
+  {
+    id: '7',
+    name: 'CC Cream Crema Correctora de Color con FPS 15',
+    price: 22.00,
+    description: '8 beneficios en 1 producto. Protege, ilumina, corrige, minimiza rojeces, disimula, hidrata, reduce los signos de la edad y defiende la piel.',
+    image: 'https://picsum.photos/seed/cccream7/600/600',
+    active: true,
+  },
+  {
+    id: '8',
+    name: 'Set de Microexfoliación Plus TimeWise',
+    price: 55.00,
+    description: 'Combate las finas líneas de expresión, refina los poros y logra una piel visiblemente más lisa y suave al instante. Incluye microexfoliante refinador y minimizador de poros.',
+    image: 'https://picsum.photos/seed/scrub8/600/600',
+    active: true,
+  },
+];
