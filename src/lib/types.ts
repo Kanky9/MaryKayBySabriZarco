@@ -1,3 +1,4 @@
+
 export interface Product {
   id: string;
   name: string;
@@ -5,4 +6,10 @@ export interface Product {
   description: string;
   image: string;
   active: boolean;
+  category: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
 }

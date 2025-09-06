@@ -1,9 +1,10 @@
+
 "use client";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import type { Product } from "@/lib/types";
+import type { Product, Category } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -16,6 +17,13 @@ import {
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import Image from "next/image";
 
 const formSchema = z.object({
@@ -31,18 +39,20 @@ const formSchema = z.object({
     { message: "Se requiere una imagen." }
   ),
   active: z.boolean(),
+  category: z.string().min(1, { message: "Debes seleccionar una categoría." }),
 });
 
 export type ProductFormValues = z.infer<typeof formSchema>;
 
 interface ProductFormProps {
   product?: Product | null;
+  categories: Category[];
   onSubmit: (values: ProductFormValues) => void;
   onCancel: () => void;
   isSubmitting: boolean;
 }
 
-export function ProductForm({ product, onSubmit, onCancel, isSubmitting }: ProductFormProps) {
+export function ProductForm({ product, categories, onSubmit, onCancel, isSubmitting }: ProductFormProps) {
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -51,6 +61,7 @@ export function ProductForm({ product, onSubmit, onCancel, isSubmitting }: Produ
       description: product?.description || "",
       image: product?.image || "",
       active: product?.active ?? true,
+      category: product?.category || "",
     },
   });
   
@@ -94,6 +105,30 @@ export function ProductForm({ product, onSubmit, onCancel, isSubmitting }: Produ
               <FormControl>
                 <Textarea placeholder="Describe el producto..." {...field} disabled={isSubmitting}/>
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="category"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Categoría</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={isSubmitting}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecciona una categoría" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={category.id}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <FormMessage />
             </FormItem>
           )}
