@@ -4,7 +4,7 @@
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth';
 import { doc, getDoc } from "firebase/firestore";
 
 interface AppUser extends User {
@@ -27,37 +27,49 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchUserDoc = useCallback(async (firebaseUser: User | null): Promise<AppUser | null> => {
-    if (firebaseUser) {
-      const userRef = doc(db, "users", firebaseUser.uid);
-      const userDoc = await getDoc(userRef);
-      if (userDoc.exists()) {
-        return { ...firebaseUser, ...userDoc.data() } as AppUser;
-      }
-      return firebaseUser as AppUser; // Return user without doc data if not found
+  const processUser = useCallback(async (firebaseUser: User | null): Promise<AppUser | null> => {
+    if (!firebaseUser) {
+      return null;
     }
-    return null;
+    
+    // Get custom claims from the ID token.
+    const tokenResult = await getIdTokenResult(firebaseUser);
+    const isAdmin = tokenResult.claims.is_admin === true;
+
+    // We can still fetch the user document for other profile info if needed
+    const userRef = doc(db, "users", firebaseUser.uid);
+    const userDoc = await getDoc(userRef);
+    const docData = userDoc.exists() ? userDoc.data() : {};
+
+    return { 
+      ...firebaseUser, 
+      ...docData,
+      is_admin: isAdmin // The source of truth for admin status is now the claim
+    } as AppUser;
   }, []);
+
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      const appUser = await fetchUserDoc(firebaseUser);
+      setLoading(true);
+      const appUser = await processUser(firebaseUser);
       setUser(appUser);
       setLoading(false);
     });
 
     return () => unsubscribe();
-  }, [fetchUserDoc]);
+  }, [processUser]);
   
   const forceReload = useCallback(async (): Promise<AppUser | null> => {
     if (auth.currentUser) {
-      // It's not enough to reload the auth token, we need to re-fetch the firestore doc
-      const appUser = await fetchUserDoc(auth.currentUser);
+      // Force refresh the token to get latest claims
+      await auth.currentUser.getIdToken(true); 
+      const appUser = await processUser(auth.currentUser);
       setUser(appUser);
       return appUser;
     }
     return null;
-  }, [fetchUserDoc]);
+  }, [processUser]);
 
 
   return (

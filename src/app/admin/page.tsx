@@ -80,28 +80,37 @@ export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeView, setActiveView] = useState<ActiveView>('products');
+  const [hasCheckedPermissions, setHasCheckedPermissions] = useState(false);
+
   const { toast } = useToast();
   const { user, loading: authLoading, forceReload } = useAuth();
   const router = useRouter();
-
+  
   useEffect(() => {
-    if (!authLoading) {
-      if (!user) {
-        router.push("/login");
-      } else if (!user.is_admin) {
-        // If the user object is present but doesn't have admin status, force a reload.
-        // This handles cases where the claims haven't propagated on the client yet.
-        forceReload().then(updatedUser => {
-          if (!updatedUser?.is_admin) {
-            toast({
-              variant: "destructive",
-              title: "Acceso Denegado",
-              description: "No tienes permisos para acceder a esta página.",
-            });
-            router.push("/");
-          }
-        });
-      }
+    if (authLoading) return; // Wait until auth state is loaded
+
+    if (!user) {
+      router.push("/login");
+      return;
+    }
+    
+    // User is loaded, check for admin status
+    if (user.is_admin) {
+       setHasCheckedPermissions(true);
+    } else {
+      // Force a token refresh to get latest claims.
+      forceReload().then(updatedUser => {
+        if (updatedUser?.is_admin) {
+           setHasCheckedPermissions(true);
+        } else {
+           toast({
+            variant: "destructive",
+            title: "Acceso Denegado",
+            description: "No tienes permisos para acceder a esta página.",
+          });
+          router.push("/");
+        }
+      });
     }
   }, [user, authLoading, router, forceReload, toast]);
 
@@ -140,11 +149,11 @@ export default function AdminDashboard() {
   }, [toast]);
 
   useEffect(() => {
-    if (user?.is_admin) {
+    if (hasCheckedPermissions) {
       setIsLoading(true);
       Promise.all([fetchProducts(), fetchCategories()]).finally(() => setIsLoading(false));
     }
-  }, [user, fetchProducts, fetchCategories]);
+  }, [hasCheckedPermissions, fetchProducts, fetchCategories]);
 
   const openProductDialog = (product: Product | null = null) => {
     setProductDialogState({ isOpen: true, product });
@@ -253,7 +262,7 @@ export default function AdminDashboard() {
     }
   }
 
-  if (authLoading || !user || !user.is_admin) {
+  if (!hasCheckedPermissions) {
     return (
       <div className="container mx-auto py-12">
         <div className="flex flex-col items-center justify-center h-64">
