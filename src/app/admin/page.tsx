@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import type { Product, Category } from "@/lib/types";
@@ -81,7 +81,7 @@ export default function AdminDashboard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeView, setActiveView] = useState<ActiveView>('products');
   const { toast } = useToast();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, forceReload } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -89,13 +89,16 @@ export default function AdminDashboard() {
       if (!user) {
         router.push("/login");
       } else if (!user.is_admin) {
-        router.push("/");
+        forceReload().then(updatedUser => {
+          if (!updatedUser?.is_admin) {
+            router.push("/");
+          }
+        });
       }
     }
-  }, [user, authLoading, router]);
+  }, [user, authLoading, router, forceReload]);
 
-  const fetchProducts = async () => {
-    if (!user || !user.is_admin) return;
+  const fetchProducts = useCallback(async () => {
     try {
       const productsCollection = collection(db, "products");
       const q = query(productsCollection, orderBy("name", "asc"));
@@ -110,10 +113,9 @@ export default function AdminDashboard() {
         description: "No se pudieron cargar los productos.",
       });
     }
-  };
+  }, [toast]);
   
-  const fetchCategories = async () => {
-    if (!user || !user.is_admin) return;
+  const fetchCategories = useCallback(async () => {
     try {
       const categoriesCollection = collection(db, "categories");
       const q = query(categoriesCollection, orderBy("name", "asc"));
@@ -128,14 +130,14 @@ export default function AdminDashboard() {
          description: "No se pudieron cargar las categorías.",
        });
     }
-  }
+  }, [toast]);
 
   useEffect(() => {
-    if (user && user.is_admin) {
+    if (user?.is_admin) {
       setIsLoading(true);
       Promise.all([fetchProducts(), fetchCategories()]).finally(() => setIsLoading(false));
     }
-  }, [user]);
+  }, [user, fetchProducts, fetchCategories]);
 
   const openProductDialog = (product: Product | null = null) => {
     setProductDialogState({ isOpen: true, product });
@@ -177,18 +179,17 @@ export default function AdminDashboard() {
       if (productDialogState.product) {
         const productRef = doc(db, "products", productDialogState.product.id);
         await updateDoc(productRef, productData);
-        setProducts(products.map(p => p.id === productDialogState.product!.id ? { ...p, ...productData, id: p.id } : p));
+        await fetchProducts();
         toast({ title: "Producto actualizado", description: "El producto ha sido actualizado exitosamente." });
       } else {
-        const docRef = await addDoc(collection(db, "products"), productData);
-        const newProduct = { ...productData, id: docRef.id };
-        setProducts([newProduct, ...products].sort((a,b) => a.name.localeCompare(b.name)));
+        await addDoc(collection(db, "products"), productData);
+        await fetchProducts();
         toast({ title: "Producto agregado", description: "El nuevo producto ha sido agregado exitosamente." });
       }
       closeProductDialog();
     } catch (error) {
        console.error("Error saving product: ", error);
-       toast({ variant: "destructive", title: "Error", description: "No se pudo guardar el producto." });
+       toast({ variant: "destructive", title: "Error", description: `No se pudo guardar el producto. ${error instanceof Error ? error.message : ''}` });
     } finally {
       setIsSubmitting(false);
     }
@@ -222,8 +223,8 @@ export default function AdminDashboard() {
     setIsSubmitting(true);
     try {
       const categoryData = { name: newCategoryName.trim() };
-      const docRef = await addDoc(collection(db, "categories"), categoryData);
-      setCategories([...categories, { ...categoryData, id: docRef.id }].sort((a, b) => a.name.localeCompare(b.name)));
+      await addDoc(collection(db, "categories"), categoryData);
+      await fetchCategories();
       toast({ title: "Categoría agregada", description: "La nueva categoría ha sido agregada." });
       closeCategoryDialog();
     } catch (error) {
