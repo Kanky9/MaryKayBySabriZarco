@@ -40,12 +40,12 @@ const NavLinks = ({ onLinkClick }: { onLinkClick?: () => void }) => {
          )}
           <button onClick={handleLogout} className="text-muted-foreground transition-colors hover:text-foreground flex items-center">
             <LogOut className="mr-2 h-4 w-4" />
-            Logout
+            Cerrar Sesión
           </button>
         </>
       ) : (
         <Link href="/login" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
-          Login
+          Iniciar Sesión
         </Link>
       )}
     </>
