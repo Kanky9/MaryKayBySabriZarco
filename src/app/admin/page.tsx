@@ -89,14 +89,21 @@ export default function AdminDashboard() {
       if (!user) {
         router.push("/login");
       } else if (!user.is_admin) {
+        // If the user object is present but doesn't have admin status, force a reload.
+        // This handles cases where the claims haven't propagated on the client yet.
         forceReload().then(updatedUser => {
           if (!updatedUser?.is_admin) {
+            toast({
+              variant: "destructive",
+              title: "Acceso Denegado",
+              description: "No tienes permisos para acceder a esta página.",
+            });
             router.push("/");
           }
         });
       }
     }
-  }, [user, authLoading, router, forceReload]);
+  }, [user, authLoading, router, forceReload, toast]);
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -249,26 +256,9 @@ export default function AdminDashboard() {
   if (authLoading || !user || !user.is_admin) {
     return (
       <div className="container mx-auto py-12">
-        <Skeleton className="h-12 w-1/4 mb-8" />
-        <Card>
-          <CardHeader>
-            <Skeleton className="h-8 w-1/3" />
-            <Skeleton className="h-4 w-2/3" />
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex items-center space-x-4">
-                  <Skeleton className="h-16 w-16 rounded-md" />
-                  <div className="space-y-2">
-                    <Skeleton className="h-4 w-[250px]" />
-                    <Skeleton className="h-4 w-[200px]" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <div className="flex flex-col items-center justify-center h-64">
+          <p className="text-muted-foreground">Verificando permisos...</p>
+        </div>
       </div>
     );
   }
