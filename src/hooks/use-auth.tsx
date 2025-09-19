@@ -5,7 +5,6 @@ import { useState, useEffect, createContext, useContext, ReactNode, useCallback 
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
 import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth';
-import { doc, getDoc } from "firebase/firestore";
 
 interface AppUser extends User {
   is_admin?: boolean;
@@ -32,24 +31,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return null;
     }
     
-    // In a real app, custom claims would be set by a backend.
-    // For this prototype, we'll check a field in the user's Firestore document
-    // to simulate the claim and ensure the UI is consistent.
-    const userRef = doc(db, "users", firebaseUser.uid);
-    const userDoc = await getDoc(userRef);
-    const docData = userDoc.exists() ? userDoc.data() : {};
-
-    const isAdminFromDoc = docData.is_admin === true;
-    
-    // To make this work without a real backend, we'll also refresh the token
-    // in case a real claim *was* set, but prioritize the doc for consistency here.
+    // Force refresh the token to get the latest custom claims.
     const tokenResult = await getIdTokenResult(firebaseUser, true);
     const isAdminFromClaim = tokenResult.claims.is_admin === true;
 
     return { 
-      ...firebaseUser, 
-      ...docData,
-      is_admin: isAdminFromClaim || isAdminFromDoc, // Use claim if available, otherwise fall back to Firestore doc
+      ...firebaseUser,
+      is_admin: isAdminFromClaim,
     } as AppUser;
   }, []);
 
@@ -66,8 +54,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   const forceReload = useCallback(async (): Promise<AppUser | null> => {
     if (auth.currentUser) {
+      setLoading(true);
       const appUser = await processUser(auth.currentUser);
       setUser(appUser);
+      setLoading(false);
       return appUser;
     }
     return null;
