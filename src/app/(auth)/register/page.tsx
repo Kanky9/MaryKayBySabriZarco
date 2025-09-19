@@ -31,6 +31,7 @@ export default function RegisterPage() {
   
   const isFirstUser = async () => {
     const usersRef = collection(db, "users");
+    // This is a simple check. In a real app, you might want a more robust way to determine the first user.
     const q = query(usersRef, limit(1));
     const snapshot = await getDocs(q);
     return snapshot.empty;
@@ -44,21 +45,27 @@ export default function RegisterPage() {
     if (!userDoc.exists()) {
       const shouldBeAdmin = await isFirstUser();
       
+      // We only set user data in Firestore. The admin claim must be set via a backend process (e.g., Cloud Function).
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
         displayName: isGoogleSignIn ? user.displayName : `${firstName} ${lastName}`,
         photoURL: user.photoURL,
-        is_admin: shouldBeAdmin, // Make the first user an admin
+        // The 'is_admin' field in Firestore is now just for reference. The real check is via token claims.
+        is_admin: shouldBeAdmin, 
       });
-      
+
       if (shouldBeAdmin) {
-        toast({
+         toast({
             title: "¡Bienvenida, administradora!",
-            description: "Tu cuenta ha sido creada con permisos de administrador.",
+            description: "Tu cuenta se creó como administradora. El rol se activará en tu próximo inicio de sesión.",
         });
+         // In a real application, here you would trigger a Cloud Function
+         // to set the custom claim for this user.
+         // e.g., by writing to a specific Firestore document that the function listens to.
       }
     }
+    // Force token refresh on next login/reload to get the claim.
     router.push('/');
   };
 

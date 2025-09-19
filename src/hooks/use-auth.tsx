@@ -32,8 +32,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return null;
     }
     
-    // Get custom claims from the ID token.
-    const tokenResult = await getIdTokenResult(firebaseUser);
+    // Force refresh the token to get the latest claims.
+    const tokenResult = await getIdTokenResult(firebaseUser, true);
     const isAdmin = tokenResult.claims.is_admin === true;
 
     // We can still fetch the user document for other profile info if needed
@@ -62,8 +62,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   const forceReload = useCallback(async (): Promise<AppUser | null> => {
     if (auth.currentUser) {
-      // Force refresh the token to get latest claims
-      await auth.currentUser.getIdToken(true); 
+      // This will force a token refresh and run processUser via the onAuthStateChanged listener
+      await auth.currentUser.getIdToken(true);
+      // We re-process the user manually to update state immediately
       const appUser = await processUser(auth.currentUser);
       setUser(appUser);
       return appUser;
