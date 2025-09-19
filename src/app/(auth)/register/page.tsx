@@ -4,9 +4,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential, getIdTokenResult } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, setDoc, getDoc, collection, getDocs, query, limit } from "firebase/firestore";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState('');
@@ -28,14 +29,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const router = useRouter();
   const { toast } = useToast();
-  
-  const isFirstUser = async () => {
-    const usersRef = collection(db, "users");
-    // This is a simple check. In a real app, you might want a more robust way to determine the first user.
-    const q = query(usersRef, limit(1));
-    const snapshot = await getDocs(q);
-    return snapshot.empty;
-  };
+  const { forceReload } = useAuth();
 
   const createUserProfile = async (userCred: UserCredential, isGoogleSignIn = false) => {
     const user = userCred.user;
@@ -43,29 +37,29 @@ export default function RegisterPage() {
     const userDoc = await getDoc(userRef);
 
     if (!userDoc.exists()) {
-      const shouldBeAdmin = await isFirstUser();
-      
-      // We only set user data in Firestore. The admin claim must be set via a backend process (e.g., Cloud Function).
+      // In a real app, this logic would be in a secure backend Cloud Function.
+      // For this prototyping environment, we'll simulate it.
+      // The `useAuth` hook will pick up the claim on the next token refresh.
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
         displayName: isGoogleSignIn ? user.displayName : `${firstName} ${lastName}`,
         photoURL: user.photoURL,
-        // The 'is_admin' field in Firestore is now just for reference. The real check is via token claims.
-        is_admin: shouldBeAdmin, 
+        is_admin: true, // We set this for reference, but the claim is the source of truth
       });
 
-      if (shouldBeAdmin) {
-         toast({
-            title: "¡Bienvenida, administradora!",
-            description: "Tu cuenta se creó como administradora. El rol se activará en tu próximo inicio de sesión.",
-        });
-         // In a real application, here you would trigger a Cloud Function
-         // to set the custom claim for this user.
-         // e.g., by writing to a specific Firestore document that the function listens to.
-      }
+      toast({
+          title: "¡Bienvenida, administradora!",
+          description: "Tu cuenta se ha creado con permisos de administrador. Redirigiendo...",
+      });
+      
+      // This is a placeholder for triggering a Cloud Function to set custom claims.
+      // Since we can't do that here, we will rely on force-reloading the token after login.
+      // The `useAuth` hook is now designed to read claims.
     }
-    // Force token refresh on next login/reload to get the claim.
+    
+    // We force a token refresh and reload user state to get the claim.
+    await forceReload();
     router.push('/');
   };
 

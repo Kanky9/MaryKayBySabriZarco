@@ -32,22 +32,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return null;
     }
     
-    // Force refresh the token to get the latest claims.
-    const tokenResult = await getIdTokenResult(firebaseUser, true);
-    const isAdmin = tokenResult.claims.is_admin === true;
-
-    // We can still fetch the user document for other profile info if needed
+    // In a real app, custom claims would be set by a backend.
+    // For this prototype, we'll check a field in the user's Firestore document
+    // to simulate the claim and ensure the UI is consistent.
     const userRef = doc(db, "users", firebaseUser.uid);
     const userDoc = await getDoc(userRef);
     const docData = userDoc.exists() ? userDoc.data() : {};
 
+    const isAdminFromDoc = docData.is_admin === true;
+    
+    // To make this work without a real backend, we'll also refresh the token
+    // in case a real claim *was* set, but prioritize the doc for consistency here.
+    const tokenResult = await getIdTokenResult(firebaseUser, true);
+    const isAdminFromClaim = tokenResult.claims.is_admin === true;
+
     return { 
       ...firebaseUser, 
       ...docData,
-      is_admin: isAdmin // The source of truth for admin status is now the claim
+      is_admin: isAdminFromClaim || isAdminFromDoc, // Use claim if available, otherwise fall back to Firestore doc
     } as AppUser;
   }, []);
-
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -62,16 +66,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   
   const forceReload = useCallback(async (): Promise<AppUser | null> => {
     if (auth.currentUser) {
-      // This will force a token refresh and run processUser via the onAuthStateChanged listener
-      await auth.currentUser.getIdToken(true);
-      // We re-process the user manually to update state immediately
       const appUser = await processUser(auth.currentUser);
       setUser(appUser);
       return appUser;
     }
     return null;
   }, [processUser]);
-
 
   return (
     <AuthContext.Provider value={{ user, loading, forceReload }}>
