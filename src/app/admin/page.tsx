@@ -1,4 +1,5 @@
 
+
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -80,39 +81,33 @@ export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeView, setActiveView] = useState<ActiveView>('products');
-  const [hasCheckedPermissions, setHasCheckedPermissions] = useState(false);
+  const [isAllowed, setIsAllowed] = useState(false);
 
   const { toast } = useToast();
-  const { user, loading: authLoading, forceReload } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   
   useEffect(() => {
-    if (authLoading) return; // Wait until auth state is loaded
-
+    if (authLoading) {
+      return; 
+    }
     if (!user) {
       router.push("/login");
       return;
     }
     
-    // User is loaded, check for admin status
+    // The useAuth hook now handles claims, so we can check is_admin directly.
     if (user.is_admin) {
-       setHasCheckedPermissions(true);
+      setIsAllowed(true);
     } else {
-      // Force a token refresh to get latest claims.
-      forceReload().then(updatedUser => {
-        if (updatedUser?.is_admin) {
-           setHasCheckedPermissions(true);
-        } else {
-           toast({
-            variant: "destructive",
-            title: "Acceso Denegado",
-            description: "No tienes permisos para acceder a esta página.",
-          });
-          router.push("/");
-        }
+       toast({
+        variant: "destructive",
+        title: "Acceso Denegado",
+        description: "No tienes permisos para acceder a esta página.",
       });
+      router.push("/");
     }
-  }, [user, authLoading, router, forceReload, toast]);
+  }, [user, authLoading, router, toast]);
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -149,11 +144,11 @@ export default function AdminDashboard() {
   }, [toast]);
 
   useEffect(() => {
-    if (hasCheckedPermissions) {
+    if (isAllowed) {
       setIsLoading(true);
       Promise.all([fetchProducts(), fetchCategories()]).finally(() => setIsLoading(false));
     }
-  }, [hasCheckedPermissions, fetchProducts, fetchCategories]);
+  }, [isAllowed, fetchProducts, fetchCategories]);
 
   const openProductDialog = (product: Product | null = null) => {
     setProductDialogState({ isOpen: true, product });
@@ -262,7 +257,7 @@ export default function AdminDashboard() {
     }
   }
 
-  if (!hasCheckedPermissions) {
+  if (!isAllowed) {
     return (
       <div className="container mx-auto py-12">
         <div className="flex flex-col items-center justify-center h-64">

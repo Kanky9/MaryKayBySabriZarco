@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, collection, getDocs, query, limit } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -27,6 +28,13 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const router = useRouter();
   const { toast } = useToast();
+  
+  const isFirstUser = async () => {
+    const usersRef = collection(db, "users");
+    const q = query(usersRef, limit(1));
+    const snapshot = await getDocs(q);
+    return snapshot.empty;
+  };
 
   const createUserProfile = async (userCred: UserCredential, isGoogleSignIn = false) => {
     const user = userCred.user;
@@ -34,13 +42,22 @@ export default function RegisterPage() {
     const userDoc = await getDoc(userRef);
 
     if (!userDoc.exists()) {
+      const shouldBeAdmin = await isFirstUser();
+      
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
         displayName: isGoogleSignIn ? user.displayName : `${firstName} ${lastName}`,
         photoURL: user.photoURL,
-        is_admin: false, // Default role
+        is_admin: shouldBeAdmin, // Make the first user an admin
       });
+      
+      if (shouldBeAdmin) {
+        toast({
+            title: "¡Bienvenida, administradora!",
+            description: "Tu cuenta ha sido creada con permisos de administrador.",
+        });
+      }
     }
     router.push('/');
   };
