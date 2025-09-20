@@ -4,7 +4,8 @@
 import { useState, useEffect, createContext, useContext, ReactNode, useCallback } from 'react';
 import { auth, db } from '@/lib/firebase';
 import type { User } from 'firebase/auth';
-import { onAuthStateChanged, getIdTokenResult } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
 interface AppUser extends User {
   is_admin?: boolean;
@@ -31,36 +32,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return null;
     }
     
-    // Force refresh the token to get the latest custom claims.
-    const tokenResult = await getIdTokenResult(firebaseUser, true);
-    const isAdminFromClaim = tokenResult.claims.is_admin === true;
+    // Fetch the user document from Firestore to check the is_admin flag.
+    const userRef = doc(db, 'users', firebaseUser.uid);
+    const userDoc = await getDoc(userRef);
+    const isAdminFromFirestore = userDoc.exists() && userDoc.data()?.is_admin === true;
 
     return { 
       ...firebaseUser,
-      is_admin: isAdminFromClaim,
+      is_admin: isAdminFromFirestore,
     } as AppUser;
   }, []);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setLoading(true);
-      const appUser = await processUser(firebaseUser);
-      setUser(appUser);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+  const handleAuthStateChange = useCallback(async (firebaseUser: User | null) => {
+    setLoading(true);
+    const appUser = await processUser(firebaseUser);
+    setUser(appUser);
+    setLoading(false);
   }, [processUser]);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, handleAuthStateChange);
+    return () => unsubscribe();
+  }, [handleAuthStateChange]);
   
   const forceReload = useCallback(async (): Promise<AppUser | null> => {
-    if (auth.currentUser) {
-      setLoading(true);
-      const appUser = await processUser(auth.currentUser);
-      setUser(appUser);
-      setLoading(false);
-      return appUser;
-    }
-    return null;
+    const appUser = await processUser(auth.currentUser);
+    setUser(appUser);
+    return appUser;
   }, [processUser]);
 
   return (

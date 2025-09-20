@@ -4,9 +4,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential, getIdTokenResult } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, setDoc, getDoc } from "firebase/firestore";
+import { doc, setDoc, getDoc, collection, getDocs, query, limit } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -37,28 +37,28 @@ export default function RegisterPage() {
     const userDoc = await getDoc(userRef);
 
     if (!userDoc.exists()) {
-      // In a real app, this logic would be in a secure backend Cloud Function.
-      // For this prototyping environment, we'll simulate it.
-      // The `useAuth` hook will pick up the claim on the next token refresh.
+      // Check if this is the very first user.
+      const usersQuery = query(collection(db, "users"), limit(1));
+      const usersSnapshot = await getDocs(usersQuery);
+      const isFirstUser = usersSnapshot.empty;
+
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
         displayName: isGoogleSignIn ? user.displayName : `${firstName} ${lastName}`,
         photoURL: user.photoURL,
-        is_admin: true, // We set this for reference, but the claim is the source of truth
-      });
-
-      toast({
-          title: "¡Bienvenida, administradora!",
-          description: "Tu cuenta se ha creado con permisos de administrador. Redirigiendo...",
+        is_admin: isFirstUser, // First user is admin.
       });
       
-      // This is a placeholder for triggering a Cloud Function to set custom claims.
-      // Since we can't do that here, we will rely on force-reloading the token after login.
-      // The `useAuth` hook is now designed to read claims.
+      if (isFirstUser) {
+        toast({
+            title: "¡Bienvenida, administradora!",
+            description: "Tu cuenta ha sido creada con permisos de administrador. Redirigiendo...",
+        });
+      }
     }
     
-    // We force a token refresh and reload user state to get the claim.
+    // Force a reload of user state to pick up the new DB entry.
     await forceReload();
     router.push('/');
   };
