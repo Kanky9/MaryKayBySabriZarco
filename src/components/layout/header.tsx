@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -7,7 +8,7 @@ import { signOut } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { Menu, Instagram, Mail, LogOut, User } from "lucide-react";
+import { Menu, Instagram, Mail, LogOut, User, ShieldCheck } from "lucide-react";
 import { WhatsappIcon } from "@/components/icons/whatsapp-icon";
 import * as React from "react";
 
@@ -33,11 +34,10 @@ const NavLinks = ({ onLinkClick }: { onLinkClick?: () => void }) => {
       </Link>
       {user ? (
         <>
-         {user.is_admin && (
-           <Link href="/admin" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
-              Admin
-            </Link>
-         )}
+         {/* Show Admin link if user is logged in */}
+         <Link href="/admin" className="text-muted-foreground transition-colors hover:text-foreground" onClick={onLinkClick}>
+            Admin
+          </Link>
           <button onClick={handleLogout} className="text-muted-foreground transition-colors hover:text-foreground flex items-center">
             <LogOut className="mr-2 h-4 w-4" />
             Cerrar Sesión

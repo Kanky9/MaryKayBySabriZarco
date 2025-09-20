@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider, UserCredential } from "firebase/auth";
 import { auth, db } from "@/lib/firebase";
-import { doc, setDoc, getDoc, collection, getDocs, query, limit } from "firebase/firestore";
+import { doc, setDoc, getDoc } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,7 +20,6 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { GoogleIcon } from "@/components/auth/google-icon";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth";
 
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState('');
@@ -29,7 +28,6 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const router = useRouter();
   const { toast } = useToast();
-  const { forceReload } = useAuth();
 
   const createUserProfile = async (userCred: UserCredential, isGoogleSignIn = false) => {
     const user = userCred.user;
@@ -37,29 +35,14 @@ export default function RegisterPage() {
     const userDoc = await getDoc(userRef);
 
     if (!userDoc.exists()) {
-      // Check if this is the very first user.
-      const usersQuery = query(collection(db, "users"), limit(1));
-      const usersSnapshot = await getDocs(usersQuery);
-      const isFirstUser = usersSnapshot.empty;
-
       await setDoc(userRef, {
         uid: user.uid,
         email: user.email,
         displayName: isGoogleSignIn ? user.displayName : `${firstName} ${lastName}`,
         photoURL: user.photoURL,
-        is_admin: isFirstUser, // First user is admin.
+        // No admin logic here anymore
       });
-      
-      if (isFirstUser) {
-        toast({
-            title: "¡Bienvenida, administradora!",
-            description: "Tu cuenta ha sido creada con permisos de administrador. Redirigiendo...",
-        });
-      }
     }
-    
-    // Force a reload of user state to pick up the new DB entry.
-    await forceReload();
     router.push('/');
   };
 

@@ -1,5 +1,4 @@
 
-
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -81,36 +80,16 @@ export default function AdminDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [activeView, setActiveView] = useState<ActiveView>('products');
-  const [isAllowed, setIsAllowed] = useState(false);
 
   const { toast } = useToast();
   const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   
   useEffect(() => {
-    // Wait until auth state is fully resolved
-    if (authLoading) {
-      return; 
-    }
-    
-    // If auth is resolved and there's no user, redirect to login
-    if (!user) {
+    if (!authLoading && !user) {
       router.push("/login");
-      return;
     }
-    
-    // If auth is resolved and there IS a user, check for admin permissions
-    if (user.is_admin === true) {
-      setIsAllowed(true);
-    } else {
-       toast({
-        variant: "destructive",
-        title: "Acceso Denegado",
-        description: "No tienes permisos para acceder a esta página.",
-      });
-      router.push("/");
-    }
-  }, [user, authLoading, router, toast]);
+  }, [user, authLoading, router]);
 
   const fetchProducts = useCallback(async () => {
     try {
@@ -147,12 +126,11 @@ export default function AdminDashboard() {
   }, [toast]);
 
   useEffect(() => {
-    // Only fetch data if the user is confirmed to be an admin
-    if (isAllowed) {
+    if (user) {
       setIsLoading(true);
       Promise.all([fetchProducts(), fetchCategories()]).finally(() => setIsLoading(false));
     }
-  }, [isAllowed, fetchProducts, fetchCategories]);
+  }, [user, fetchProducts, fetchCategories]);
 
   const openProductDialog = (product: Product | null = null) => {
     setProductDialogState({ isOpen: true, product });
@@ -261,12 +239,11 @@ export default function AdminDashboard() {
     }
   }
 
-  // Show a loading/permission check screen until the user's admin status is confirmed
-  if (authLoading || !isAllowed) {
+  if (authLoading || !user) {
     return (
       <div className="container mx-auto py-12">
         <div className="flex flex-col items-center justify-center h-64">
-          <p className="text-muted-foreground">Verificando permisos...</p>
+          <p className="text-muted-foreground">Cargando...</p>
         </div>
       </div>
     );
