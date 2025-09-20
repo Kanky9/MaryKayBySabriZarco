@@ -34,9 +34,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       
       const appUser: AppUser = {
           ...firebaseUser,
-          is_admin: userDoc.exists() && userDoc.data()?.is_admin === true,
+          // Re-create the object to ensure reactivity
+          ...(userDoc.exists() ? userDoc.data() : {})
       };
+      
+      // The is_admin flag comes from the userDoc data spread above.
       setUser(appUser);
+
     } else {
       setUser(null);
     }
@@ -44,6 +48,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
+    setLoading(true);
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
         fetchUser(firebaseUser);
     });
@@ -52,7 +57,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const forceReload = useCallback(async () => {
     setLoading(true);
-    await fetchUser(auth.currentUser);
+    if (auth.currentUser) {
+      await fetchUser(auth.currentUser);
+    } else {
+      setLoading(false);
+    }
   }, [fetchUser]);
 
   return (

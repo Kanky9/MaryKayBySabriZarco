@@ -88,16 +88,19 @@ export default function AdminDashboard() {
   const router = useRouter();
   
   useEffect(() => {
+    // Wait until auth state is fully resolved
     if (authLoading) {
       return; 
     }
+    
+    // If auth is resolved and there's no user, redirect to login
     if (!user) {
       router.push("/login");
       return;
     }
     
-    // The useAuth hook now handles claims, so we can check is_admin directly.
-    if (user.is_admin) {
+    // If auth is resolved and there IS a user, check for admin permissions
+    if (user.is_admin === true) {
       setIsAllowed(true);
     } else {
        toast({
@@ -144,6 +147,7 @@ export default function AdminDashboard() {
   }, [toast]);
 
   useEffect(() => {
+    // Only fetch data if the user is confirmed to be an admin
     if (isAllowed) {
       setIsLoading(true);
       Promise.all([fetchProducts(), fetchCategories()]).finally(() => setIsLoading(false));
@@ -257,7 +261,8 @@ export default function AdminDashboard() {
     }
   }
 
-  if (!isAllowed) {
+  // Show a loading/permission check screen until the user's admin status is confirmed
+  if (authLoading || !isAllowed) {
     return (
       <div className="container mx-auto py-12">
         <div className="flex flex-col items-center justify-center h-64">
