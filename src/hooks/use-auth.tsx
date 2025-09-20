@@ -14,40 +14,49 @@ interface AppUser extends User {
 type AuthContextType = {
   user: AppUser | null;
   loading: boolean;
+  forceReload: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType>({ 
   user: null, 
-  loading: true, 
+  loading: true,
+  forceReload: async () => {},
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        const userRef = doc(db, 'users', firebaseUser.uid);
-        const userDoc = await getDoc(userRef);
-        
-        const appUser: AppUser = {
-            ...firebaseUser,
-            is_admin: userDoc.exists() && userDoc.data()?.is_admin === true,
-        };
-        setUser(appUser);
-
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
+  const fetchUser = useCallback(async (firebaseUser: User | null) => {
+    if (firebaseUser) {
+      const userRef = doc(db, 'users', firebaseUser.uid);
+      const userDoc = await getDoc(userRef);
+      
+      const appUser: AppUser = {
+          ...firebaseUser,
+          is_admin: userDoc.exists() && userDoc.data()?.is_admin === true,
+      };
+      setUser(appUser);
+    } else {
+      setUser(null);
+    }
+    setLoading(false);
   }, []);
 
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
+        fetchUser(firebaseUser);
+    });
+    return () => unsubscribe();
+  }, [fetchUser]);
+
+  const forceReload = useCallback(async () => {
+    setLoading(true);
+    await fetchUser(auth.currentUser);
+  }, [fetchUser]);
+
   return (
-    <AuthContext.Provider value={{ user, loading }}>
+    <AuthContext.Provider value={{ user, loading, forceReload }}>
       {children}
     </AuthContext.Provider>
   );
