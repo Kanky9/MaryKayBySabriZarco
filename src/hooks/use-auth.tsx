@@ -14,55 +14,40 @@ interface AppUser extends User {
 type AuthContextType = {
   user: AppUser | null;
   loading: boolean;
-  forceReload: () => Promise<AppUser | null>;
 };
 
 const AuthContext = createContext<AuthContextType>({ 
   user: null, 
   loading: true, 
-  forceReload: async () => null 
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const processUser = useCallback(async (firebaseUser: User | null): Promise<AppUser | null> => {
-    if (!firebaseUser) {
-      return null;
-    }
-    
-    // Fetch the user document from Firestore to check the is_admin flag.
-    const userRef = doc(db, 'users', firebaseUser.uid);
-    const userDoc = await getDoc(userRef);
-    const isAdminFromFirestore = userDoc.exists() && userDoc.data()?.is_admin === true;
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      if (firebaseUser) {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const userDoc = await getDoc(userRef);
+        
+        const appUser: AppUser = {
+            ...firebaseUser,
+            is_admin: userDoc.exists() && userDoc.data()?.is_admin === true,
+        };
+        setUser(appUser);
 
-    return { 
-      ...firebaseUser,
-      is_admin: isAdminFromFirestore,
-    } as AppUser;
+      } else {
+        setUser(null);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const handleAuthStateChange = useCallback(async (firebaseUser: User | null) => {
-    setLoading(true);
-    const appUser = await processUser(firebaseUser);
-    setUser(appUser);
-    setLoading(false);
-  }, [processUser]);
-
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, handleAuthStateChange);
-    return () => unsubscribe();
-  }, [handleAuthStateChange]);
-  
-  const forceReload = useCallback(async (): Promise<AppUser | null> => {
-    const appUser = await processUser(auth.currentUser);
-    setUser(appUser);
-    return appUser;
-  }, [processUser]);
-
   return (
-    <AuthContext.Provider value={{ user, loading, forceReload }}>
+    <AuthContext.Provider value={{ user, loading }}>
       {children}
     </AuthContext.Provider>
   );
